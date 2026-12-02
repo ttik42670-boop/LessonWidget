@@ -1,4 +1,4 @@
-name: Build LessonGlassWidget APK
+name: Build LessonGlassWidget APK - Weekly Timetable
 
 on:
   push:

@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
         migrateAndInitialize();
+        int today = todayIndex();
+        selectedDay = today < 0 ? 0 : today;
         buildUi();
         render();
     }
@@ -142,13 +144,13 @@ public class MainActivity extends Activity {
         String[] oldT = oldTimes == null ? new String[0] : oldTimes.split(";");
         SharedPreferences.Editor e = prefs().edit();
         for (int day = 0; day < 6; day++) {
-            int count = oldSubjects == null ? DEFAULT_SUBJECTS.length : Math.max(1, Math.min(12, oldS.length));
+            int count = (day == 0 && oldSubjects != null) ? Math.max(1, Math.min(12, oldS.length)) : DEFAULT_SUBJECTS.length;
             e.putInt(key(day, "count"), count);
             for (int i = 0; i < count; i++) {
-                String subject = i < oldS.length && !oldS[i].trim().isEmpty() ? oldS[i].trim() : "Урок " + (i + 1);
+                String subject = (day == 0 && oldSubjects != null && i < oldS.length && !oldS[i].trim().isEmpty()) ? oldS[i].trim() : DEFAULT_SUBJECTS[i % DEFAULT_SUBJECTS.length];
                 int start = 8 * 60 + 30 + i * 55 + (i >= 3 ? 10 : 0);
                 int end = start + 45;
-                if (i < oldT.length) {
+                if (day == 0 && i < oldT.length) {
                     String[] pair = oldT[i].split(",");
                     if (pair.length > 1) { start = parseTime(pair[0], start); end = parseTime(pair[1], end); }
                 }
@@ -248,7 +250,13 @@ public class MainActivity extends Activity {
         int value = isStart ? start(selectedDay, index) : end(selectedDay, index);
         new TimePickerDialog(this, (view, hour, minute) -> {
             int chosen = hour * 60 + minute;
-            prefs().edit().putInt(key(selectedDay, (isStart ? "start_" : "end_") + index), chosen).apply();
+            if (isStart) {
+                prefs().edit().putInt(key(selectedDay, "start_" + index), chosen)
+                    .putInt(key(selectedDay, "end_" + index), chosen >= end(selectedDay, index) ? Math.min(1439, chosen + 45) : end(selectedDay, index)).apply();
+            } else {
+                if (chosen <= start(selectedDay, index)) { toast("Время окончания должно быть позже начала"); return; }
+                prefs().edit().putInt(key(selectedDay, "end_" + index), chosen).apply();
+            }
             afterChange();
         }, value / 60, value % 60, true).show();
     }
@@ -256,7 +264,7 @@ public class MainActivity extends Activity {
     private void addLesson() {
         int n = count(selectedDay);
         if (n >= 12) { toast("Максимум 12 уроков в день"); return; }
-        int newStart = n == 0 ? 8 * 60 + 30 : end(selectedDay, n - 1) + 10;
+        int newStart = n == 0 ? 8 * 60 + 30 : Math.min(22 * 60 + 30, end(selectedDay, n - 1) + 10);
         int newEnd = Math.min(23 * 60 + 59, newStart + 45);
         SharedPreferences.Editor e = prefs().edit();
         e.putInt(key(selectedDay, "count"), n + 1);

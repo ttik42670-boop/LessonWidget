@@ -1,59 +1,323 @@
 package com.lesson.glass;
 
-import android.app.*;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.appwidget.AppWidgetManager;
-import android.content.*;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.*;
-import java.util.*;
+import android.content.SharedPreferences;
+import java.util.Calendar;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String PREF="lesson_glass";
-    private static final String[] DAYS={"Пн","Вт","Ср","Чт","Пт","Сб"};
-    private static final String[] DEFAULTS={"Математика","Русский язык","История","Английский","Физкультура","Литература","География","Биология"};
-    private LinearLayout root, scheduleBox;
-    private TextView currentTitle, timerText, dayText;
-    private final int bg=Color.rgb(15,23,35), panel=Color.rgb(31,45,63), blue=Color.rgb(117,185,255);
+    static final String PREF = "lesson_glass";
+    static final String[] DAYS = {"Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"};
+    static final String[] SHORT_DAYS = {"ПН","ВТ","СР","ЧТ","ПТ","СБ"};
+    static final String[] DEFAULT_SUBJECTS = {"Математика","Русский язык","История","Английский","Физкультура","Литература"};
+    static final int BG = Color.rgb(12, 19, 30);
+    static final int PANEL = Color.rgb(27, 40, 57);
+    static final int BLUE = Color.rgb(111, 181, 255);
+    static final int MUTED = Color.rgb(158, 178, 201);
 
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);build();}
-    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-    private GradientDrawable shape(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(22));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
-    private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
-    private static String join(String[] values,String separator){StringBuilder b=new StringBuilder();for(String value:values){if(b.length()>0)b.append(separator);b.append(value);}return b.toString();}
-    private void build(){
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(22),dp(20),dp(28));root.setBackgroundColor(bg);scroll.addView(root);setContentView(scroll);
-        TextView brand=text("LESSON GLASS  •  РАСПИСАНИЕ",11,blue,true);brand.setLetterSpacing(.12f);root.addView(brand);
-        TextView title=text("Какой сейчас урок?",27,Color.WHITE,true);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(10);root.addView(title,tp);
-        dayText=text(dayName(),13,0xFF9FB2C9,false);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(5);root.addView(dayText,tp);
-        LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setPadding(dp(20),dp(20),dp(20),dp(20));hero.setBackground(shape(panel,0xFF40536A));tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(22);root.addView(hero,tp);
-        hero.addView(text("ТЕКУЩИЙ СТАТУС",10,blue,true));
-        currentTitle=text("Загрузка…",23,Color.WHITE,true);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(9);hero.addView(currentTitle,tp);
-        timerText=text(" ",14,0xFFB8C9DC,false);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(8);hero.addView(timerText,tp);
-        Button edit=new Button(this);edit.setText("Настроить расписание");edit.setTextColor(Color.WHITE);edit.setAllCaps(false);edit.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF315F8E));tp=new LinearLayout.LayoutParams(-1,dp(52));tp.topMargin=dp(16);root.addView(edit,tp);edit.setOnClickListener(v->editSchedule());
-        TextView h=text("Расписание на сегодня",18,Color.WHITE,true);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(25);root.addView(h,tp);
-        scheduleBox=new LinearLayout(this);scheduleBox.setOrientation(1);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(12);root.addView(scheduleBox,tp);
-        TextView hint=text("Виджет обновляется автоматически. Расписание хранится на телефоне и работает без интернета.",12,0xFF8296AE,false);tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(20);root.addView(hint,tp);refresh();
+    private LinearLayout root, dayBar, lessonsBox;
+    private TextView dayHeading, currentTitle, timerText, countText;
+    private int selectedDay = 0;
+    private final SharedPreferences prefs() { return getSharedPreferences(PREF, MODE_PRIVATE); }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        migrateAndInitialize();
+        buildUi();
+        render();
     }
-    private String dayName(){int d=Calendar.getInstance().get(Calendar.DAY_OF_WEEK);return d==1?"Воскресенье":DAYS[Math.max(0,Math.min(5,d-2))];}
-    private String[] subjects(){return getSharedPreferences(PREF,0).getString("subjects",join(DEFAULTS,"|")).split("\\|",-1);}
-    private int[][] times(){String raw=getSharedPreferences(PREF,0).getString("times","08:30,09:15;09:25,10:10;10:20,11:05;11:25,12:10;12:20,13:05;13:15,14:00;14:10,14:55;15:05,15:50");String[] a=raw.split(";");int[][] out=new int[a.length][2];for(int i=0;i<a.length;i++){String[] p=a[i].split(",");out[i][0]=mins(p[0]);out[i][1]=mins(p.length>1?p[1]:"00:00");}return out;}
-    private int mins(String s){try{String[] p=s.split(":");return Integer.parseInt(p[0])*60+Integer.parseInt(p[1]);}catch(Exception e){return 0;}}
-    private String clock(int m){return String.format(Locale.getDefault(),"%02d:%02d",m/60,m%60);}
-    private void refresh(){
-        String[] subs=subjects();int[][] ts=times();Calendar c=Calendar.getInstance();int now=c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE);int idx=-1,next=-1;
-        for(int i=0;i<ts.length;i++){if(now>=ts[i][0]&&now<ts[i][1])idx=i;if(now<ts[i][0]&&next<0)next=i;}
-        if(idx>=0){currentTitle.setText(idx<subs.length?subs[idx]:"Урок "+(idx+1));timerText.setText("До звонка: "+(ts[idx][1]-now)+" мин.  •  "+clock(ts[idx][0])+"–"+clock(ts[idx][1]));}
-        else if(next>=0){currentTitle.setText("Следующий: "+(next<subs.length?subs[next]:"Урок "+(next+1)));timerText.setText("Начнётся через "+(ts[next][0]-now)+" мин.  •  "+clock(ts[next][0]));}
-        else{currentTitle.setText("Уроки закончились");timerText.setText("Можно отдыхать ✦");}
-        scheduleBox.removeAllViews();for(int i=0;i<ts.length;i++){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(12),dp(14),dp(12));row.setBackground(shape(0xFF202E40,0xFF34465C));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(7);scheduleBox.addView(row,rp);TextView n=text(String.valueOf(i+1),14,blue,true);row.addView(n,new LinearLayout.LayoutParams(dp(28),-2));TextView sub=text(i<subs.length?subs[i]:"Урок "+(i+1),14,Color.WHITE,true);row.addView(sub,new LinearLayout.LayoutParams(0,-2,1));row.addView(text(clock(ts[i][0])+"–"+clock(ts[i][1]),12,0xFF9FB2C9,false));}
+
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
+
+    private GradientDrawable panel(int color, int stroke, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private TextView action(String value, boolean primary) {
+        TextView t = label(value, 14, primary ? Color.WHITE : BLUE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(15), dp(12), dp(15), dp(12));
+        t.setBackground(panel(primary ? 0xFF285783 : 0xFF1C2B3E, primary ? 0xFF4A83B7 : 0xFF344C68, 15));
+        return t;
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(22), dp(18), dp(30));
+        root.setBackgroundColor(BG);
+        scroll.addView(root);
+        setContentView(scroll);
+
+        TextView brand = label("LESSON GLASS   /   SMART SCHEDULE", 10, BLUE, true);
+        brand.setLetterSpacing(.15f);
+        root.addView(brand);
+
+        TextView title = label("Какой сейчас урок?", 27, Color.WHITE, true);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(9);
+        root.addView(title, p);
+
+        TextView subtitle = label("Твоё расписание — под твоими правилами", 13, MUTED, false);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(5); root.addView(subtitle, p);
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(18), dp(18), dp(18), dp(18));
+        hero.setBackground(panel(0xFF1C2D42, 0xFF405C79, 24));
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(20); root.addView(hero, p);
+        hero.addView(label("СЕЙЧАС", 10, BLUE, true));
+        currentTitle = label("Проверяем расписание…", 22, Color.WHITE, true);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(8); hero.addView(currentTitle, p);
+        timerText = label("", 13, MUTED, false);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(7); hero.addView(timerText, p);
+
+        TextView section = label("Расписание по дням", 19, Color.WHITE, true);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(24); root.addView(section, p);
+        TextView explanation = label("Выбери день, добавляй или удаляй уроки и меняй время.", 12, MUTED, false);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(5); root.addView(explanation, p);
+
+        HorizontalScrollView horizontal = new HorizontalScrollView(this);
+        horizontal.setHorizontalScrollBarEnabled(false);
+        dayBar = new LinearLayout(this);
+        dayBar.setOrientation(LinearLayout.HORIZONTAL);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(15); root.addView(horizontal, p);
+        horizontal.addView(dayBar);
+
+        LinearLayout dayHeader = new LinearLayout(this);
+        dayHeader.setGravity(Gravity.CENTER_VERTICAL);
+        dayHeader.setOrientation(LinearLayout.HORIZONTAL);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(22); root.addView(dayHeader, p);
+        dayHeading = label(DAYS[0], 18, Color.WHITE, true);
+        dayHeader.addView(dayHeading, new LinearLayout.LayoutParams(0, -2, 1));
+        countText = label("", 12, MUTED, false);
+        dayHeader.addView(countText);
+
+        lessonsBox = new LinearLayout(this);
+        lessonsBox.setOrientation(LinearLayout.VERTICAL);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(12); root.addView(lessonsBox, p);
+
+        TextView add = action("+  Добавить урок", true);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(10); root.addView(add, p);
+        add.setOnClickListener(v -> addLesson());
+
+        TextView footer = label("Изменения сохраняются автоматически. Виджет обновляется вместе с расписанием.", 11, 0xFF8296AE, false);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(22); root.addView(footer, p);
+    }
+
+    private void migrateAndInitialize() {
+        if (prefs().getBoolean("weekly_initialized", false)) return;
+        String oldSubjects = prefs().getString("subjects", null);
+        String oldTimes = prefs().getString("times", null);
+        String[] oldS = oldSubjects == null ? DEFAULT_SUBJECTS : oldSubjects.split("\\|", -1);
+        String[] oldT = oldTimes == null ? new String[0] : oldTimes.split(";");
+        SharedPreferences.Editor e = prefs().edit();
+        for (int day = 0; day < 6; day++) {
+            int count = oldSubjects == null ? DEFAULT_SUBJECTS.length : Math.max(1, Math.min(12, oldS.length));
+            e.putInt(key(day, "count"), count);
+            for (int i = 0; i < count; i++) {
+                String subject = i < oldS.length && !oldS[i].trim().isEmpty() ? oldS[i].trim() : "Урок " + (i + 1);
+                int start = 8 * 60 + 30 + i * 55 + (i >= 3 ? 10 : 0);
+                int end = start + 45;
+                if (i < oldT.length) {
+                    String[] pair = oldT[i].split(",");
+                    if (pair.length > 1) { start = parseTime(pair[0], start); end = parseTime(pair[1], end); }
+                }
+                e.putString(key(day, "subject_" + i), subject);
+                e.putInt(key(day, "start_" + i), start);
+                e.putInt(key(day, "end_" + i), end);
+            }
+        }
+        e.putBoolean("weekly_initialized", true).apply();
+    }
+
+    private String key(int day, String field) { return "day_" + day + "_" + field; }
+    private int count(int day) { return prefs().getInt(key(day, "count"), DEFAULT_SUBJECTS.length); }
+    private String subject(int day, int i) { return prefs().getString(key(day, "subject_" + i), "Урок " + (i + 1)); }
+    private int start(int day, int i) { return prefs().getInt(key(day, "start_" + i), 510 + i * 55); }
+    private int end(int day, int i) { return prefs().getInt(key(day, "end_" + i), start(day, i) + 45); }
+    private int parseTime(String value, int fallback) {
+        try { String[] a = value.trim().split(":"); return Integer.parseInt(a[0]) * 60 + Integer.parseInt(a[1]); }
+        catch (Exception ex) { return fallback; }
+    }
+    private String clock(int minutes) { return String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60); }
+
+    private void render() {
+        dayBar.removeAllViews();
+        for (int d = 0; d < 6; d++) {
+            final int day = d;
+            TextView chip = label(SHORT_DAYS[d], 12, selectedDay == d ? Color.WHITE : MUTED, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(18), dp(12), dp(18), dp(12));
+            chip.setBackground(panel(selectedDay == d ? 0xFF285783 : 0xFF1B293A, selectedDay == d ? 0xFF70B7F8 : 0xFF34465C, 14));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2); cp.rightMargin = dp(7); dayBar.addView(chip, cp);
+            chip.setOnClickListener(v -> { selectedDay = day; render(); });
+        }
+        dayHeading.setText(DAYS[selectedDay]);
+        countText.setText(count(selectedDay) + " уроков");
+        lessonsBox.removeAllViews();
+        for (int i = 0; i < count(selectedDay); i++) addLessonRow(i);
+        updateCurrentCard();
+    }
+
+    private void addLessonRow(int index) {
+        final int i = index;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(panel(0xFF1A2839, 0xFF334A63, 18));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.bottomMargin = dp(9); lessonsBox.addView(card, cp);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(top);
+        TextView number = label(String.format(Locale.getDefault(), "%02d", i + 1), 13, BLUE, true);
+        top.addView(number, new LinearLayout.LayoutParams(dp(34), -2));
+        TextView name = label(subject(selectedDay, i), 15, Color.WHITE, true);
+        top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView editName = action("Изменить", false);
+        editName.setTextSize(11);
+        top.addView(editName);
+        editName.setOnClickListener(v -> editSubject(i));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.topMargin = dp(10); card.addView(bottom, bp);
+        TextView startTime = action("Начало  " + clock(start(selectedDay, i)), false);
+        startTime.setTextSize(12);
+        bottom.addView(startTime, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView endTime = action("Конец  " + clock(end(selectedDay, i)), false);
+        endTime.setTextSize(12);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0, -2, 1); ep.leftMargin = dp(7); bottom.addView(endTime, ep);
+        startTime.setOnClickListener(v -> pickTime(i, true));
+        endTime.setOnClickListener(v -> pickTime(i, false));
+
+        TextView remove = label("Удалить урок", 11, 0xFFFF9A9A, true);
+        remove.setGravity(Gravity.RIGHT);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.topMargin = dp(8); card.addView(remove, rp);
+        remove.setOnClickListener(v -> removeLesson(i));
+    }
+
+    private void editSubject(int index) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(subject(selectedDay, index));
+        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(MUTED);
+        input.setPadding(dp(12), dp(8), dp(12), dp(8));
+        input.setBackground(panel(0xFF1A2839, 0xFF496783, 12));
+        new AlertDialog.Builder(this).setTitle("Название предмета").setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить", (dialog, which) -> {
+                String value = input.getText().toString().trim();
+                if (!value.isEmpty()) prefs().edit().putString(key(selectedDay, "subject_" + index), value).apply();
+                afterChange();
+            }).show();
+    }
+
+    private void pickTime(int index, boolean isStart) {
+        int value = isStart ? start(selectedDay, index) : end(selectedDay, index);
+        new TimePickerDialog(this, (view, hour, minute) -> {
+            int chosen = hour * 60 + minute;
+            prefs().edit().putInt(key(selectedDay, (isStart ? "start_" : "end_") + index), chosen).apply();
+            afterChange();
+        }, value / 60, value % 60, true).show();
+    }
+
+    private void addLesson() {
+        int n = count(selectedDay);
+        if (n >= 12) { toast("Максимум 12 уроков в день"); return; }
+        int newStart = n == 0 ? 8 * 60 + 30 : end(selectedDay, n - 1) + 10;
+        int newEnd = Math.min(23 * 60 + 59, newStart + 45);
+        SharedPreferences.Editor e = prefs().edit();
+        e.putInt(key(selectedDay, "count"), n + 1);
+        e.putString(key(selectedDay, "subject_" + n), "Новый предмет");
+        e.putInt(key(selectedDay, "start_" + n), newStart);
+        e.putInt(key(selectedDay, "end_" + n), newEnd);
+        e.apply();
+        afterChange();
+    }
+
+    private void removeLesson(int index) {
+        int n = count(selectedDay);
+        if (n <= 1) { toast("В расписании должен остаться хотя бы один урок"); return; }
+        SharedPreferences.Editor e = prefs().edit();
+        for (int i = index; i < n - 1; i++) {
+            e.putString(key(selectedDay, "subject_" + i), subject(selectedDay, i + 1));
+            e.putInt(key(selectedDay, "start_" + i), start(selectedDay, i + 1));
+            e.putInt(key(selectedDay, "end_" + i), end(selectedDay, i + 1));
+        }
+        e.remove(key(selectedDay, "subject_" + (n - 1)));
+        e.remove(key(selectedDay, "start_" + (n - 1)));
+        e.remove(key(selectedDay, "end_" + (n - 1)));
+        e.putInt(key(selectedDay, "count"), n - 1).apply();
+        afterChange();
+    }
+
+    private void afterChange() {
+        render();
         LessonWidgetProvider.updateAll(this);
+        sendBroadcast(new android.content.Intent(this, LessonWidgetProvider.class).setAction(LessonWidgetProvider.ACTION));
     }
-    private void editSchedule(){
-        EditText input=new EditText(this);input.setText(join(subjects(),"\\n"));input.setHint("Один предмет на строку");input.setTextColor(Color.WHITE);input.setHintTextColor(0xFF91A4BA);input.setMinLines(6);input.setBackground(shape(panel,0xFF40536A));input.setPadding(dp(14),dp(12),dp(14),dp(12));
-        new AlertDialog.Builder(this).setTitle("Предметы по порядку").setView(input).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{String[] a=input.getText().toString().split("\\n");StringBuilder j=new StringBuilder();for(String x:a)if(!x.trim().isEmpty()){if(j.length()>0)j.append("|");j.append(x.trim());}getSharedPreferences(PREF,0).edit().putString("subjects",j.toString()).apply();refresh();}).show();
+
+    private int todayIndex() {
+        int day = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
+        return day == Calendar.SUNDAY ? -1 : day - Calendar.MONDAY;
     }
+
+    private void updateCurrentCard() {
+        int day = todayIndex();
+        if (day < 0) {
+            currentTitle.setText("Сегодня выходной");
+            timerText.setText("Можно отдохнуть ✦");
+            return;
+        }
+        int now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60 + Calendar.getInstance().get(Calendar.MINUTE);
+        int active = -1, next = -1;
+        for (int i = 0; i < count(day); i++) {
+            if (now >= start(day, i) && now < end(day, i)) active = i;
+            if (now < start(day, i) && next < 0) next = i;
+        }
+        if (active >= 0) {
+            currentTitle.setText(subject(day, active));
+            timerText.setText("До звонка " + (end(day, active) - now) + " мин.   •   " + clock(start(day, active)) + "–" + clock(end(day, active)));
+        } else if (next >= 0) {
+            currentTitle.setText("Следующий: " + subject(day, next));
+            timerText.setText("Начнётся через " + (start(day, next) - now) + " мин.   •   " + clock(start(day, next)));
+        } else {
+            currentTitle.setText("Уроки закончились");
+            timerText.setText("На сегодня всё. Хорошего отдыха!");
+        }
+    }
+
+    private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_SHORT).show(); }
 }

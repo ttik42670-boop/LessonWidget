@@ -1,35 +1,71 @@
-
 name: Build APK
 
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Download project
+        uses: actions/checkout@v4
 
       - name: Extract project
         run: unzip -oq LessonWidget-Glass-Android.zip -x '.github/*'
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Set JVM target
+      - name: Fix Java JVM target
         run: |
-          sed -i '/compileOptions {/a\        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17' app/build.gradle.kts
-          sed -i '/kotlinOptions {/a\        jvmTarget = "17"' app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+
+          block = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """
+
+          if re.search(r'compileOptions\s*\{', s):
+              s = re.sub(
+                  r'compileOptions\s*\{.*?\}',
+                  block.strip(),
+                  s,
+                  count=1,
+                  flags=re.S
+              )
+          else:
+              s = re.sub(
+                  r'android\s*\{',
+                  'android {\\n' + block,
+                  s,
+                  count=1
+              )
+
+          p.write_text(s)
+          PY
 
       - name: Build APK
         run: gradle assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: lesson-widget-apk
           path: app/build/outputs/apk/debug/app-debug.apk

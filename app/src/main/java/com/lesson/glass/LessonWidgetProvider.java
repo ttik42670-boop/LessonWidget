@@ -68,11 +68,43 @@ public class LessonWidgetProvider extends AppWidgetProvider {
         return String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60);
     }
 
+    private static int[] palette(int theme) {
+        switch (theme) {
+            case 0: return new int[]{0xFF172B23,0xFF75E0A3,0xFFA9C9B7,0xFFF3FFF7};
+            case 1: return new int[]{0xFF321B20,0xFFFF8292,0xFFD6B0B6,0xFFFFF5F6};
+            case 3: return new int[]{0xFF292D33,0xFFB8C2D1,0xFFA6AFBC,0xFFF5F6F8};
+            case 4: return new int[]{0xFF151515,0xFFE0E0E0,0xFFAAAAAA,0xFFFFFFFF};
+            case 5: return new int[]{0xFF352316,0xFFFFB366,0xFFD9B99A,0xFFFFF7EF};
+            case 6: return new int[]{0xFF29203D,0xFFC2A0FF,0xFFC0B2D8,0xFFFAF5FF};
+            case 7: return new int[]{0xFF38202F,0xFFFF9BCB,0xFFD8B2C7,0xFFFFF5FA};
+            default: return new int[]{0xFF1B2839,0xFF6FB5FF,0xFF9EB2C9,0xFFF4F8FF};
+        }
+    }
+
+    private static int backgroundFor(int theme) {
+        switch (theme) {
+            case 0: return R.drawable.widget_background_green;
+            case 1: return R.drawable.widget_background_red;
+            case 3: return R.drawable.widget_background_gray;
+            case 4: return R.drawable.widget_background_black;
+            case 5: return R.drawable.widget_background_orange;
+            case 6: return R.drawable.widget_background_purple;
+            case 7: return R.drawable.widget_background_pink;
+            default: return R.drawable.widget_background;
+        }
+    }
+
     private static void render(Context context, AppWidgetManager manager, int id) {
         Calendar calendar = Calendar.getInstance();
         int dow = calendar.get(Calendar.DAY_OF_WEEK);
         int day = dow == Calendar.SUNDAY ? -1 : dow - Calendar.MONDAY;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.lesson_widget);
+        int theme = context.getSharedPreferences(MainActivity.PREF, Context.MODE_PRIVATE).getInt("theme", 2);
+        int[] colors = palette(theme);
+        views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme));
+        views.setTextColor(R.id.widget_day, colors[1]);
+        views.setTextColor(R.id.widget_subject, colors[3]);
+        views.setTextColor(R.id.widget_timer, colors[2]);
         String dayLabel = day < 0 ? "ВОСКРЕСЕНЬЕ" : MainActivity.SHORT_DAYS[day];
         views.setTextViewText(R.id.widget_day, dayLabel + "  •  РАСПИСАНИЕ");
 

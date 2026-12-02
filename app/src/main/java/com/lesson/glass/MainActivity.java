@@ -21,10 +21,18 @@ public class MainActivity extends Activity {
     static final String[] DAYS = {"Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"};
     static final String[] SHORT_DAYS = {"ПН","ВТ","СР","ЧТ","ПТ","СБ"};
     static final String[] DEFAULT_SUBJECTS = {"Математика","Русский язык","История","Английский","Физкультура","Литература"};
-    static final int BG = Color.rgb(12, 19, 30);
-    static final int PANEL = Color.rgb(27, 40, 57);
-    static final int BLUE = Color.rgb(111, 181, 255);
-    static final int MUTED = Color.rgb(158, 178, 201);
+    private int BG, PANEL, PANEL_LIGHT, ACCENT, MUTED, STROKE, PRIMARY, DANGER, TEXT;
+    private static final String[] THEME_NAMES = {"Зелёная", "Красная", "Голубая", "Серая", "Чёрная", "Оранжевая", "Фиолетовая", "Розовая"};
+    private static final int[][] PALETTES = {
+        {0xFF0D1C17,0xFF172B23,0xFF1D3A2D,0xFF75E0A3,0xFFA9C9B7,0xFF345B48,0xFF24764F,0xFFFF9B9B,0xFFF3FFF7},
+        {0xFF1D1013,0xFF321B20,0xFF46232B,0xFFFF8292,0xFFD6B0B6,0xFF70404A,0xFFA83D50,0xFFFFA0A0,0xFFFFF5F6},
+        {0xFF0C131E,0xFF1B2839,0xFF1C2D42,0xFF6FB5FF,0xFF9EB2C9,0xFF405C79,0xFF285783,DANGER,0xFFF4F8FF},
+        {0xFF17191D,0xFF292D33,0xFF343A43,0xFFB8C2D1,0xFFA6AFBC,0xFF515B68,0xFF596675,0xFFFFA0A0,0xFFF5F6F8},
+        {0xFF050505,0xFF151515,0xFF202020,0xFFE0E0E0,0xFFAAAAAA,0xFF444444,0xFF383838,0xFFFF9B9B,0xFFFFFFFF},
+        {0xFF20160D,0xFF352316,0xFF4A2E19,0xFFFFB366,0xFFD9B99A,0xFF76502F,0xFF9A571F,0xFFFFA0A0,0xFFFFF7EF},
+        {0xFF171126,0xFF29203D,0xFF392B55,0xFFC2A0FF,0xFFC0B2D8,0xFF594779,0xFF6745A5,0xFFFFA0B0,0xFFFAF5FF},
+        {0xFF21131C,0xFF38202F,0xFF4D2B40,0xFFFF9BCB,0xFFD8B2C7,0xFF75445F,0xFFA04475,0xFFFFA0B0,0xFFFFF5FA}
+    };
 
     private LinearLayout root, dayBar, lessonsBox;
     private TextView dayHeading, currentTitle, timerText, countText;
@@ -37,6 +45,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
         migrateAndInitialize();
+        setPalette();
         int today = todayIndex();
         selectedDay = today < 0 ? 0 : today;
         buildUi();
@@ -63,10 +72,10 @@ public class MainActivity extends Activity {
     }
 
     private TextView action(String value, boolean primary) {
-        TextView t = label(value, 14, primary ? Color.WHITE : BLUE, true);
+        TextView t = label(value, 14, primary ? TEXT : ACCENT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(15), dp(12), dp(15), dp(12));
-        t.setBackground(panel(primary ? 0xFF285783 : 0xFF1C2B3E, primary ? 0xFF4A83B7 : 0xFF344C68, 15));
+        t.setBackground(panel(primary ? PRIMARY : PANEL, primary ? ACCENT : STROKE, 15));
         return t;
     }
 
@@ -80,7 +89,7 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        TextView brand = label("LESSON GLASS   /   SMART SCHEDULE", 10, BLUE, true);
+        TextView brand = label("LESSON GLASS   /   SMART SCHEDULE", 10, ACCENT, true);
         brand.setLetterSpacing(.15f);
         root.addView(brand);
 
@@ -91,13 +100,17 @@ public class MainActivity extends Activity {
 
         TextView subtitle = label("Твоё расписание — под твоими правилами", 13, MUTED, false);
         p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(5); root.addView(subtitle, p);
+        
+        TextView themeButton = action("Цвет оформления: " + THEME_NAMES[prefs().getInt("theme", 2)], false);
+        p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(14); root.addView(themeButton, p);
+        themeButton.setOnClickListener(v -> showThemePicker());
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setPadding(dp(18), dp(18), dp(18), dp(18));
-        hero.setBackground(panel(0xFF1C2D42, 0xFF405C79, 24));
+        hero.setBackground(panel(PANEL_LIGHT, STROKE, 24));
         p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(20); root.addView(hero, p);
-        hero.addView(label("СЕЙЧАС", 10, BLUE, true));
+        hero.addView(label("СЕЙЧАС", 10, ACCENT, true));
         currentTitle = label("Проверяем расписание…", 22, Color.WHITE, true);
         p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(8); hero.addView(currentTitle, p);
         timerText = label("", 13, MUTED, false);
@@ -134,6 +147,26 @@ public class MainActivity extends Activity {
 
         TextView footer = label("Изменения сохраняются автоматически. Виджет обновляется вместе с расписанием.", 11, 0xFF8296AE, false);
         p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(22); root.addView(footer, p);
+    }
+
+    private void setPalette() {
+        int index = Math.max(0, Math.min(PALETTES.length - 1, prefs().getInt("theme", 2)));
+        int[] c = PALETTES[index];
+        BG=c[0]; PANEL=c[1]; PANEL_LIGHT=c[2]; ACCENT=c[3]; MUTED=c[4];
+        STROKE=c[5]; PRIMARY=c[6]; DANGER=c[7]; TEXT=c[8];
+    }
+
+    private void showThemePicker() {
+        int selected = prefs().getInt("theme", 2);
+        new AlertDialog.Builder(this).setTitle("Цвет оформления")
+            .setSingleChoiceItems(THEME_NAMES, selected, (dialog, which) -> {
+                prefs().edit().putInt("theme", which).apply();
+                setPalette();
+                dialog.dismiss();
+                buildUi();
+                render();
+                LessonWidgetProvider.updateAll(this);
+            }).setNegativeButton("Закрыть", null).show();
     }
 
     private void migrateAndInitialize() {
@@ -180,7 +213,7 @@ public class MainActivity extends Activity {
             TextView chip = label(SHORT_DAYS[d], 12, selectedDay == d ? Color.WHITE : MUTED, true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(18), dp(12), dp(18), dp(12));
-            chip.setBackground(panel(selectedDay == d ? 0xFF285783 : 0xFF1B293A, selectedDay == d ? 0xFF70B7F8 : 0xFF34465C, 14));
+            chip.setBackground(panel(selectedDay == d ? PRIMARY : PANEL, selectedDay == d ? ACCENT : STROKE, 14));
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2); cp.rightMargin = dp(7); dayBar.addView(chip, cp);
             chip.setOnClickListener(v -> { selectedDay = day; render(); });
         }
@@ -196,13 +229,13 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        card.setBackground(panel(0xFF1A2839, 0xFF334A63, 18));
+        card.setBackground(panel(PANEL, STROKE, 18));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.bottomMargin = dp(9); lessonsBox.addView(card, cp);
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         card.addView(top);
-        TextView number = label(String.format(Locale.getDefault(), "%02d", i + 1), 13, BLUE, true);
+        TextView number = label(String.format(Locale.getDefault(), "%02d", i + 1), 13, ACCENT, true);
         top.addView(number, new LinearLayout.LayoutParams(dp(34), -2));
         TextView name = label(subject(selectedDay, i), 15, Color.WHITE, true);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -236,7 +269,7 @@ public class MainActivity extends Activity {
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(MUTED);
         input.setPadding(dp(12), dp(8), dp(12), dp(8));
-        input.setBackground(panel(0xFF1A2839, 0xFF496783, 12));
+        input.setBackground(panel(PANEL, ACCENT, 12));
         new AlertDialog.Builder(this).setTitle("Название предмета").setView(input)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить", (dialog, which) -> {

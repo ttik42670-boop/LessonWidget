@@ -21,6 +21,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Set JVM target
+        run: |
+          sed -i '/compileOptions {/a\        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17' app/build.gradle.kts
+          sed -i '/kotlinOptions {/a\        jvmTarget = "17"' app/build.gradle.kts
+
       - name: Build APK
         run: gradle assembleDebug
 

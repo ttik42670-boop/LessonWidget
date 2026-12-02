@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private static final int[][] PALETTES = {
         {0xFF0D1C17,0xFF172B23,0xFF1D3A2D,0xFF75E0A3,0xFFA9C9B7,0xFF345B48,0xFF24764F,0xFFFF9B9B,0xFFF3FFF7},
         {0xFF1D1013,0xFF321B20,0xFF46232B,0xFFFF8292,0xFFD6B0B6,0xFF70404A,0xFFA83D50,0xFFFFA0A0,0xFFFFF5F6},
-        {0xFF0C131E,0xFF1B2839,0xFF1C2D42,0xFF6FB5FF,0xFF9EB2C9,0xFF405C79,0xFF285783,DANGER,0xFFF4F8FF},
+        {0xFF0C131E,0xFF1B2839,0xFF1C2D42,0xFF6FB5FF,0xFF9EB2C9,0xFF405C79,0xFF285783,0xFFFF9A9A,0xFFF4F8FF},
         {0xFF17191D,0xFF292D33,0xFF343A43,0xFFB8C2D1,0xFFA6AFBC,0xFF515B68,0xFF596675,0xFFFFA0A0,0xFFF5F6F8},
         {0xFF050505,0xFF151515,0xFF202020,0xFFE0E0E0,0xFFAAAAAA,0xFF444444,0xFF383838,0xFFFF9B9B,0xFFFFFFFF},
         {0xFF20160D,0xFF352316,0xFF4A2E19,0xFFFFB366,0xFFD9B99A,0xFF76502F,0xFF9A571F,0xFFFFA0A0,0xFFFFF7EF},
@@ -41,11 +41,11 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
         migrateAndInitialize();
         setPalette();
+        getWindow().setStatusBarColor(BG);
         int today = todayIndex();
         selectedDay = today < 0 ? 0 : today;
         buildUi();

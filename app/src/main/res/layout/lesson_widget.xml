@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp"
+    android:background="#E61B2635">
+    <TextView android:id="@+id/widget_day" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="СЕГОДНЯ" android:textColor="#8EBFEF" android:textSize="10sp" android:letterSpacing="0.12"/>
+    <TextView android:id="@+id/widget_subject" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Загрузка расписания…" android:textColor="#F2F7FF" android:textSize="19sp" android:textStyle="bold"
+        android:maxLines="1" android:ellipsize="end" android:layout_marginTop="5dp"/>
+    <TextView android:id="@+id/widget_timer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Открой приложение, чтобы настроить уроки" android:textColor="#AFC2D8" android:textSize="12sp"
+        android:layout_marginTop="4dp"/>
+</LinearLayout>

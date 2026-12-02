@@ -12,7 +12,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - - run: gradle -p LessonWidget-Glass-Android assembleDebug
+      - run: gradle -p LessonWidget-Glass-Android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: lesson-widget-apk

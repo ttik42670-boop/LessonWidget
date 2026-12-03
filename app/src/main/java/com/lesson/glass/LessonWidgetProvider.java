@@ -89,7 +89,7 @@ public class LessonWidgetProvider extends AppWidgetProvider {
             case 4: return R.drawable.widget_background_black;
             case 5: return R.drawable.widget_background_orange;
             case 6: return R.drawable.widget_background_purple;
-            case 7: return R.drawable.widget_background_pink;
+            case 7: return R.drawable.widget_background_pink_alt;
             default: return R.drawable.widget_background;
         }
     }

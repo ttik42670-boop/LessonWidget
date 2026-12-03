@@ -50,7 +50,59 @@ public class MainActivity extends Activity {
  TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size+(font==1?2:font==2?4:0));t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
  LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
- void setup(String title,String sub){root=col();root.setPadding(dp(18),dp(15),dp(18),dp(26));root.setBackgroundResource(R.drawable.app_background);ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);if(!title.isEmpty()){LinearLayout h=row();TextView back=text("‹",38,fg,true);h.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));back.setOnClickListener(v->showHome());LinearLayout labels=col();labels.addView(text(title,25,fg,true));if(sub!=null&&!sub.isEmpty())labels.addView(text(sub,12,muted,false));h.addView(labels,new LinearLayout.LayoutParams(0,-2,1));root.addView(h);}}
+ void setup(String title,String sub){
+  LinearLayout shell=col();
+  shell.setBackgroundColor(bg);
+  root=col();
+  root.setPadding(dp(18),dp(15),dp(18),dp(22));
+  root.setBackgroundResource(R.drawable.app_background);
+  ScrollView sc=new ScrollView(this);
+  sc.setFillViewport(true);
+  sc.setClipToPadding(false);
+  sc.addView(root);
+  shell.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+  shell.addView(bottomNavigation(title),new LinearLayout.LayoutParams(-1,-2));
+  setContentView(shell);
+  if(!title.isEmpty()){
+   LinearLayout h=row();
+   TextView back=text("‹",38,fg,true);
+   h.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));
+   back.setOnClickListener(v->showHome());
+   LinearLayout labels=col();
+   labels.addView(text(title,25,fg,true));
+   if(sub!=null&&!sub.isEmpty())labels.addView(text(sub,12,muted,false));
+   h.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+   root.addView(h);
+  }
+ }
+ LinearLayout bottomNavigation(String title){
+  LinearLayout bar=row();
+  bar.setPadding(dp(12),dp(9),dp(12),dp(10));
+  bar.setBackground(shape(panel,stroke,22));
+  LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);
+  bp.setMargins(dp(12),dp(5),dp(12),dp(10));
+  boolean scheduleSelected=title!=null&&title.toLowerCase(Locale.ROOT).contains("распис");
+  boolean settingsSelected=title!=null&&title.equals("Настройки");
+  bar.addView(navItem("▦","Расписание",scheduleSelected,()->showSchedule()),new LinearLayout.LayoutParams(0,dp(54),1));
+  bar.addView(navItem("⚙","Настройки",settingsSelected,()->showSettings()),new LinearLayout.LayoutParams(0,dp(54),1));
+  LinearLayout holder=col();
+  holder.addView(bar,bp);
+  return holder;
+ }
+ LinearLayout navItem(String glyph,String label,boolean selected,Runnable action){
+  LinearLayout item=col();
+  item.setGravity(Gravity.CENTER);
+  item.setPadding(dp(8),dp(3),dp(8),dp(3));
+  item.setBackground(selected?shape(0x443F8FCB,accent,17):shape(panel,stroke,17));
+  TextView icon=text(glyph,20,selected?accent:muted,true);
+  icon.setGravity(Gravity.CENTER);
+  TextView caption=text(label,11,selected?fg:muted,selected);
+  caption.setGravity(Gravity.CENTER);
+  item.addView(icon);
+  item.addView(caption);
+  item.setOnClickListener(v->action.run());
+  return item;
+ }
  LinearLayout card(LinearLayout parent,int top){LinearLayout c=col();c.setPadding(dp(17),dp(16),dp(17),dp(16));c.setBackground(shape(panel,stroke,25));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(c,lp);return c;}
  TextView button(String s,boolean primary){TextView t=text(s,15,primary?fg:accent,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(15),dp(13),dp(15),dp(13));t.setBackground(shape(primary?panel:panel,stroke,22));return t;}
  void gap(LinearLayout l,int h){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}

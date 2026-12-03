@@ -10,7 +10,7 @@
         </LinearLayout>
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/widget_background_gray">
             <TextView android:id="@+id/widget_remaining" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="32 мин" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ДО КОНЦА" android:textColor="#B8C2D1" android:textSize="9sp"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/widget_remaining_label" android:text="ДО КОНЦА" android:textColor="#B8C2D1" android:textSize="9sp"/>
         </LinearLayout>
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="8dp" android:background="#55FFFFFF"/>

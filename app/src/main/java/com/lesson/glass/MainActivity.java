@@ -6,6 +6,10 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.BitmapDrawable;
+import android.net.Uri;
+import java.io.InputStream;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -50,59 +54,7 @@ public class MainActivity extends Activity {
  TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size+(font==1?2:font==2?4:0));t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
  LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
- void setup(String title,String sub){
-  LinearLayout shell=col();
-  shell.setBackgroundColor(bg);
-  root=col();
-  root.setPadding(dp(18),dp(15),dp(18),dp(22));
-  root.setBackgroundResource(R.drawable.app_background);
-  ScrollView sc=new ScrollView(this);
-  sc.setFillViewport(true);
-  sc.setClipToPadding(false);
-  sc.addView(root);
-  shell.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
-  shell.addView(bottomNavigation(title),new LinearLayout.LayoutParams(-1,-2));
-  setContentView(shell);
-  if(!title.isEmpty()){
-   LinearLayout h=row();
-   TextView back=text("‹",38,fg,true);
-   h.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));
-   back.setOnClickListener(v->showHome());
-   LinearLayout labels=col();
-   labels.addView(text(title,25,fg,true));
-   if(sub!=null&&!sub.isEmpty())labels.addView(text(sub,12,muted,false));
-   h.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-   root.addView(h);
-  }
- }
- LinearLayout bottomNavigation(String title){
-  LinearLayout bar=row();
-  bar.setPadding(dp(12),dp(9),dp(12),dp(10));
-  bar.setBackground(shape(panel,stroke,22));
-  LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);
-  bp.setMargins(dp(12),dp(5),dp(12),dp(10));
-  boolean scheduleSelected=title!=null&&title.toLowerCase(Locale.ROOT).contains("распис");
-  boolean settingsSelected=title!=null&&title.equals("Настройки");
-  bar.addView(navItem("▦","Расписание",scheduleSelected,()->showSchedule()),new LinearLayout.LayoutParams(0,dp(54),1));
-  bar.addView(navItem("⚙","Настройки",settingsSelected,()->showSettings()),new LinearLayout.LayoutParams(0,dp(54),1));
-  LinearLayout holder=col();
-  holder.addView(bar,bp);
-  return holder;
- }
- LinearLayout navItem(String glyph,String label,boolean selected,Runnable action){
-  LinearLayout item=col();
-  item.setGravity(Gravity.CENTER);
-  item.setPadding(dp(8),dp(3),dp(8),dp(3));
-  item.setBackground(selected?shape(0x443F8FCB,accent,17):shape(panel,stroke,17));
-  TextView icon=text(glyph,20,selected?accent:muted,true);
-  icon.setGravity(Gravity.CENTER);
-  TextView caption=text(label,11,selected?fg:muted,selected);
-  caption.setGravity(Gravity.CENTER);
-  item.addView(icon);
-  item.addView(caption);
-  item.setOnClickListener(v->action.run());
-  return item;
- }
+ void setup(String title,String sub){root=col();root.setPadding(dp(18),dp(15),dp(18),dp(26));applyPageBackground();ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);if(!title.isEmpty()){LinearLayout h=row();TextView back=text("‹",38,fg,true);h.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));back.setOnClickListener(v->showHome());LinearLayout labels=col();labels.addView(text(title,25,fg,true));if(sub!=null&&!sub.isEmpty())labels.addView(text(sub,12,muted,false));h.addView(labels,new LinearLayout.LayoutParams(0,-2,1));root.addView(h);}}
  LinearLayout card(LinearLayout parent,int top){LinearLayout c=col();c.setPadding(dp(17),dp(16),dp(17),dp(16));c.setBackground(shape(panel,stroke,25));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(c,lp);return c;}
  TextView button(String s,boolean primary){TextView t=text(s,15,primary?fg:accent,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(15),dp(13),dp(15),dp(13));t.setBackground(shape(primary?panel:panel,stroke,22));return t;}
  void gap(LinearLayout l,int h){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
@@ -112,12 +64,16 @@ public class MainActivity extends Activity {
  LinearLayout pair=row();LinearLayout a=stat("◷  До конца урока",active>=0?(end(d,active)-now)+" мин":"—");LinearLayout b=stat("☕  Перемена",(d>=0&&next>=0?Math.max(0,start(d,next)-(active>=0?end(d,active):now)):0)+" мин");pair.addView(a,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-2,1);bp.leftMargin=dp(9);pair.addView(b,bp);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(12);root.addView(pair,pp);
  LinearLayout schedule=card(root,16);LinearLayout sh=row();sh.addView(text("▦  Расписание на сегодня",16,fg,true),new LinearLayout.LayoutParams(0,-2,1));TextView all=button("Показать всё →",false);all.setTextSize(11);sh.addView(all);schedule.addView(sh);all.setOnClickListener(v->showSchedule());if(d>=0){for(int i=0;i<Math.min(5,count(d));i++){LinearLayout rr=row();rr.addView(text((i+1)+".",13,muted,true),new LinearLayout.LayoutParams(dp(30),-2));rr.addView(text(name(d,i),14,fg,i==active),new LinearLayout.LayoutParams(0,-2,1));rr.addView(text(tm(start(d,i))+" – "+tm(end(d,i)),12,muted,false));rr.setPadding(0,dp(11),0,dp(11));schedule.addView(rr);if(i<count(d)-1){View line=new View(this);line.setBackgroundColor(stroke);schedule.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));}}}else schedule.addView(text("На выходных можно отдохнуть",14,muted,false));
  LinearLayout progress=card(root,12);int passed=0;if(d>=0)for(int i=0;i<count(d);i++)if(end(d,i)<=now)passed++;LinearLayout pr=row();pr.addView(text("✓",22,0xFF75DDE2,true));TextView prog=text("  Ты прошёл урок: "+passed,14,fg,false);LinearLayout.LayoutParams prp=new LinearLayout.LayoutParams(0,-2,1);prp.leftMargin=dp(8);pr.addView(prog,prp);pr.addView(text("✦",22,muted,true));progress.addView(pr);
+ TextView edit=button("⚙  Редактировать расписание",true);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(15);root.addView(edit,ep);edit.setOnClickListener(v->showSchedule());TextView settings=button("Настройки",false);ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(9);root.addView(settings,ep);settings.setOnClickListener(v->showSettings());
  }
  LinearLayout stat(String title,String value){LinearLayout a=col();a.setPadding(dp(13),dp(13),dp(13),dp(13));a.setBackground(shape(panel,stroke,20));a.addView(text(title,12,muted,false));a.addView(text(value,25,fg,true));return a;}
  int now(){Calendar c=Calendar.getInstance();return c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE);}
  int active(int d,int n){for(int i=0;i<count(d);i++)if(n>=start(d,i)&&n<end(d,i))return i;return -1;}
  int next(int d,int n){for(int i=0;i<count(d);i++)if(n<start(d,i))return i;return -1;}
- void showSettings(){setup("Настройки","");LinearLayout sc=card(root,16);sc.addView(text("🎓  Ваше расписание",17,fg,true));sc.addView(text("Управление расписанием уроков",12,muted,false));sc.setOnClickListener(v->showSchedule());section("Внешний вид");setting("Тема оформления",THEMES[theme],()->new AlertDialog.Builder(this).setTitle("Тема оформления").setSingleChoiceItems(THEMES,theme,(x,w)->{theme=w;p().edit().putInt("theme",w).apply();applyColors();x.dismiss();showSettings();LessonWidgetProvider.updateAll(this);}).setNegativeButton("Закрыть",null).show());setting("Акцентный цвет",ACCENT_NAMES[accentIndex()],()->new AlertDialog.Builder(this).setTitle("Акцентный цвет").setSingleChoiceItems(ACCENT_NAMES,accentIndex(),(x,w)->{p().edit().putInt("accent_custom",ACCENTS[w]).apply();applyColors();x.dismiss();showSettings();LessonWidgetProvider.updateAll(this);}).show());setting("Размер шрифта",new String[]{"Обычный","Большой","Очень большой"}[font],()->new AlertDialog.Builder(this).setTitle("Размер шрифта").setSingleChoiceItems(new String[]{"Обычный","Большой","Очень большой"},font,(x,w)->{font=w;p().edit().putInt("font",w).apply();x.dismiss();showSettings();}).show());section("Уведомления");toggle("Уведомления о уроках","Напоминания о начале уроков","notify");toggle("Вибрация","Вибрация при уведомлениях","vibrate");section("Дополнительно");setting("О приложении","Версия 4.0",()->new AlertDialog.Builder(this).setTitle("Какой сейчас урок?").setMessage("Расписание уроков с живым виджетом и уведомлениями.").setPositiveButton("ОК",null).show());TextView save=button("✓  Сохранить настройки",true);root.addView(save);save.setOnClickListener(v->{LessonWidgetProvider.updateAll(this);showHome();});}
+ void showSettings(){setup("Настройки","");LinearLayout sc=card(root,16);sc.addView(text("🎓  Ваше расписание",17,fg,true));sc.addView(text("Управление расписанием уроков",12,muted,false));sc.setOnClickListener(v->showSchedule());section("Внешний вид");setting("Фото для фона",p().getString("wallpaper_uri",null)==null?"Выбрать изображение из галереи":"Фото установлено · Нажми, чтобы заменить",()->pickWallpaper());if(p().getString("wallpaper_uri",null)!=null)setting("Убрать фото фона","Вернуть стандартный стеклянный фон",()->{p().edit().remove("wallpaper_uri").apply();showSettings();});setting("Тема оформления",THEMES[theme],()->new AlertDialog.Builder(this).setTitle("Тема оформления").setSingleChoiceItems(THEMES,theme,(x,w)->{theme=w;p().edit().putInt("theme",w).apply();applyColors();x.dismiss();showSettings();LessonWidgetProvider.updateAll(this);}).setNegativeButton("Закрыть",null).show());setting("Акцентный цвет",ACCENT_NAMES[accentIndex()],()->new AlertDialog.Builder(this).setTitle("Акцентный цвет").setSingleChoiceItems(ACCENT_NAMES,accentIndex(),(x,w)->{p().edit().putInt("accent_custom",ACCENTS[w]).apply();applyColors();x.dismiss();showSettings();LessonWidgetProvider.updateAll(this);}).show());setting("Размер шрифта",new String[]{"Обычный","Большой","Очень большой"}[font],()->new AlertDialog.Builder(this).setTitle("Размер шрифта").setSingleChoiceItems(new String[]{"Обычный","Большой","Очень большой"},font,(x,w)->{font=w;p().edit().putInt("font",w).apply();x.dismiss();showSettings();}).show());section("Уведомления");toggle("Уведомления о уроках","Напоминания о начале уроков","notify");toggle("Вибрация","Вибрация при уведомлениях","vibrate");section("Дополнительно");setting("О приложении","Версия 4.0",()->new AlertDialog.Builder(this).setTitle("Какой сейчас урок?").setMessage("Расписание уроков с живым виджетом и уведомлениями.").setPositiveButton("ОК",null).show());TextView save=button("✓  Сохранить настройки",true);root.addView(save);save.setOnClickListener(v->{LessonWidgetProvider.updateAll(this);showHome();});}
+ void pickWallpaper(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,7101);}
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);if(requestCode==7101&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);p().edit().putString("wallpaper_uri",uri.toString()).apply();showSettings();toast("Фото фона сохранено");}catch(Exception e){toast("Не удалось сохранить фото");}}}
+ void applyPageBackground(){String value=p().getString("wallpaper_uri",null);if(value==null){root.setBackgroundResource(R.drawable.app_background);return;}try(InputStream in=getContentResolver().openInputStream(Uri.parse(value))){BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=2;android.graphics.Bitmap bitmap=BitmapFactory.decodeStream(in,null,opts);if(bitmap!=null)root.setBackground(new BitmapDrawable(getResources(),bitmap));else root.setBackgroundResource(R.drawable.app_background);}catch(Exception e){root.setBackgroundResource(R.drawable.app_background);}}
  int accentIndex(){int value=p().getInt("accent_custom",C[Math.max(0,Math.min(7,theme))][2]);for(int i=0;i<ACCENTS.length;i++)if(ACCENTS[i]==value)return i;return 0;}
  void section(String s){gap(root,20);root.addView(text(s,16,muted,true));}
  void setting(String title,String desc,Runnable action){LinearLayout c=card(root,8);c.addView(text(title,15,fg,true));c.addView(text(desc,12,muted,false));c.setOnClickListener(v->action.run());}

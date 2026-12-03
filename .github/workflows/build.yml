@@ -52,7 +52,7 @@ jobs:
           1. Распакуйте этот ZIP.
           2. Откройте файл «Какой сейчас урок.apk» на Android.
           3. Разрешите установку приложений из этого источника, если Android спросит.
-          Аватарка уже встроена в APK. Отдельный XML-файл приложен как исходник иконки.
+          Аватарка уже встроена в APK.
           EOF
           (cd dist/package && zip -9 -r "../Какой-сейчас-урок.zip" .)
           test -s "dist/Какой-сейчас-урок.zip"
@@ -61,6 +61,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Какой-сейчас-урок-APK
-          path: dist/package/*
+          path: dist/Какой-сейчас-урок.zip
           if-no-files-found: error
           retention-days: 30

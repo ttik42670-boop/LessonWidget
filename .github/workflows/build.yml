@@ -54,13 +54,11 @@ jobs:
           3. Разрешите установку приложений из этого источника, если Android спросит.
           Аватарка уже встроена в APK.
           EOF
-          (cd dist/package && zip -9 -r "../LessonWidget-ИСПРАВЛЕНО.zip" .)
-          test -s "dist/LessonWidget-ИСПРАВЛЕНО.zip"
 
       - name: Upload ready ZIP with APK inside
         uses: actions/upload-artifact@v4
         with:
-          name: LessonWidget-НОВЫЙ-APK
-          path: dist/LessonWidget-ИСПРАВЛЕНО.zip
+          name: LessonWidget-APK-БЕЗ-ВЛОЖЕННОГО-ZIP
+          path: dist/package/*
           if-no-files-found: error
           retention-days: 30

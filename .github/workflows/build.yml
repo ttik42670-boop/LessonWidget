@@ -50,7 +50,7 @@ jobs:
           cat > "dist/package/ИНСТРУКЦИЯ.txt" <<'EOF'
           Какой сейчас урок?
           1. Распакуйте этот ZIP.
-          2. Откройте файл «Какой сейчас урок.apk» на Android.
+          2. Откройте файл «LessonWidget-НОВАЯ-ВЕРСИЯ.apk» на Android.
           3. Разрешите установку приложений из этого источника, если Android спросит.
           Аватарка уже встроена в APK.
           EOF
@@ -61,6 +61,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LessonWidget-НОВЫЙ-APK
-          path: dist/Какой-сейчас-урок.zip
+          path: dist/LessonWidget-ИСПРАВЛЕНО.zip
           if-no-files-found: error
           retention-days: 30

@@ -23,11 +23,13 @@ public class LessonWidgetProvider extends AppWidgetProvider {
  static String clock(int m){return String.format(Locale.getDefault(),"%02d:%02d",m/60,m%60);}
  static int defaultStart(int i){int[] a={510,565,630,695,750};return i<5?a[i]:750+(i-4)*55;}
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);schedule(c);}
- @Override public void onEnabled(Context c){schedule(c);}
+ @Override public void onEnabled(Context c){updateAll(c);schedule(c);}
+ @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){render(c,m,id);}
+ @Override public void onRestored(Context c,int[] oldIds,int[] newIds){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:newIds)render(c,m,id);schedule(c);}
  @Override public void onDisabled(Context c){Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a!=null)a.cancel(pi);}
  @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(i!=null&&(ACTION.equals(i.getAction())||Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()))){updateAll(c);schedule(c);notifyLessonStart(c);}}
  static void schedule(Context c){Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a!=null)a.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+60000,60000,pi);}
- public static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);int[] ids=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class));for(int id:ids)render(c,m,id);}
+ public static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);int[] ids=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class));for(int id:ids){try{render(c,m,id);}catch(RuntimeException ex){RemoteViews fallback=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);fallback.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);fallback.setTextViewText(R.id.widget_subject,"Открой приложение");fallback.setTextViewText(R.id.widget_timer,"Обнови расписание");try{m.updateAppWidget(id,fallback);}catch(RuntimeException ignored){}}}}
  static void render(Context c,AppWidgetManager m,int id){
   Calendar cal=Calendar.getInstance();int dow=cal.get(Calendar.DAY_OF_WEEK),d=dow==Calendar.SUNDAY?-1:dow-2,now=cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE);
   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);String headline,detail,nextText;int remaining=0;

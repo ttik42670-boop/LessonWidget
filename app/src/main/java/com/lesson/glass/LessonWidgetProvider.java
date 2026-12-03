@@ -27,16 +27,16 @@ public class LessonWidgetProvider extends AppWidgetProvider {
  static void render(Context c,AppWidgetManager m,int id){
   Calendar cal=Calendar.getInstance();int dow=cal.get(Calendar.DAY_OF_WEEK),d=dow==Calendar.SUNDAY?-1:dow-2,now=cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE);
   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);String headline,detail,nextText;int remaining=0;
-  if(d<0){headline="Сегодня выходной";detail="Можно отдохнуть";nextText="До понедельника";}
+  String remainingLabel="ДО УРОКА";if(d<0){headline="Сегодня выходной";detail="Можно отдохнуть";nextText="До понедельника";}
   else{int n=value(c,d,"count",5),active=-1,next=-1;for(int x=0;x<n;x++){int s=value(c,d,"start"+x,defaultStart(x)),e=value(c,d,"end"+x,s+45);if(now>=s&&now<e)active=x;if(now<s&&next<0)next=x;}
-   if(active>=0){int s=value(c,d,"start"+active,defaultStart(active)),e=value(c,d,"end"+active,s+45);headline=subject(c,d,active);detail=clock(s)+" – "+clock(e);remaining=e-now;}
+   if(active>=0){int s=value(c,d,"start"+active,defaultStart(active)),e=value(c,d,"end"+active,s+45);headline=subject(c,d,active);detail=clock(s)+" – "+clock(e);remaining=e-now;remainingLabel="ДО КОНЦА";}
    else if(next>=0){int s=value(c,d,"start"+next,defaultStart(next));headline=subject(c,d,next);detail="Начало в "+clock(s);remaining=Math.max(0,s-now);}
    else{headline="Уроки закончились";detail="Хорошего отдыха!";}
    int ni=active>=0?active+1:next;if(ni>=0&&ni<n)nextText=subject(c,d,ni)+" · "+clock(value(c,d,"start"+ni,defaultStart(ni)))+" – "+clock(value(c,d,"end"+ni,defaultStart(ni)+45));else nextText="Следующих уроков нет";
   }
-  v.setTextViewText(R.id.widget_day,d<0?"ВОСКРЕСЕНЬЕ · СЕЙЧАС":"СЕЙЧАС · "+MainActivity.SHORT[d]);v.setTextViewText(R.id.widget_subject,headline);v.setTextViewText(R.id.widget_timer,detail);v.setTextViewText(R.id.widget_remaining,remaining+" мин");v.setTextViewText(R.id.widget_next,nextText);
+  v.setTextViewText(R.id.widget_day,d<0?"ВОСКРЕСЕНЬЕ · СЕЙЧАС":"СЕЙЧАС · "+MainActivity.SHORT[d]);v.setTextViewText(R.id.widget_subject,headline);v.setTextViewText(R.id.widget_timer,detail);v.setTextViewText(R.id.widget_remaining,remaining+" мин");v.setTextViewText(R.id.widget_remaining_label,remainingLabel);v.setTextViewText(R.id.widget_next,nextText);
   int t=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int color= t==0?0xFFEAF7F0:t==1?0xFFFFF0F2:t==2?0xFFF0F6FF:t==4?0xFFFFFFFF:t==5?0xFFFFF5E9:t==6?0xFFFAF5FF:t==7?0xFFFFF5FA:0xFFF5F6F8;
-  v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
+  int theme=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int background=theme==0?R.drawable.widget_background_green:theme==1?R.drawable.widget_background_red:theme==3?R.drawable.widget_background_gray:theme==4?R.drawable.widget_background_black:theme==5?R.drawable.widget_background_orange:theme==6?R.drawable.widget_background_purple:theme==7?R.drawable.widget_background_pink_alt:R.drawable.widget_background;v.setInt(R.id.widget_root,"setBackgroundResource",background);v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
   Intent open=new Intent(c,MainActivity.class);PendingIntent click=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);v.setOnClickPendingIntent(R.id.widget_root,click);m.updateAppWidget(id,v);
  }
  static void notifyLessonStart(Context c){

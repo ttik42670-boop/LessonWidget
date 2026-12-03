@@ -45,7 +45,7 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p dist/package
-          cp "$APK" "dist/package/Какой сейчас урок.apk"
+          cp "$APK" "dist/package/LessonWidget-НОВАЯ-ВЕРСИЯ.apk"
           cp "app/src/main/res/drawable/ic_lesson_launcher.xml" "dist/package/Аватарка приложения.xml"
           cat > "dist/package/ИНСТРУКЦИЯ.txt" <<'EOF'
           Какой сейчас урок?
@@ -55,12 +55,12 @@ jobs:
           Аватарка уже встроена в APK.
           EOF
           (cd dist/package && zip -9 -r "../Какой-сейчас-урок.zip" .)
-          test -s "dist/Какой-сейчас-урок.zip"
+          test -s "dist/LessonWidget-ИСПРАВЛЕНО.zip"
 
       - name: Upload ready ZIP with APK inside
         uses: actions/upload-artifact@v4
         with:
-          name: Какой-сейчас-урок-APK
+          name: LessonWidget-НОВЫЙ-APK
           path: dist/Какой-сейчас-урок.zip
           if-no-files-found: error
           retention-days: 30

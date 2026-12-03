@@ -54,7 +54,7 @@ jobs:
           3. Разрешите установку приложений из этого источника, если Android спросит.
           Аватарка уже встроена в APK.
           EOF
-          (cd dist/package && zip -9 -r "../Какой-сейчас-урок.zip" .)
+          (cd dist/package && zip -9 -r "../LessonWidget-ИСПРАВЛЕНО.zip" .)
           test -s "dist/LessonWidget-ИСПРАВЛЕНО.zip"
 
       - name: Upload ready ZIP with APK inside

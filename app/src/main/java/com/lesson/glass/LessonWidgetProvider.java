@@ -42,7 +42,18 @@ public class LessonWidgetProvider extends AppWidgetProvider {
   int t=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int color= t==0?0xFFEAF7F0:t==1?0xFFFFF0F2:t==2?0xFFF0F6FF:t==4?0xFFFFFFFF:t==5?0xFFFFF5E9:t==6?0xFFFAF5FF:t==7?0xFFFFF5FA:0xFFF5F6F8;
   int theme=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int background=theme==0?R.drawable.widget_background_green:theme==1?R.drawable.widget_background_red:theme==3?R.drawable.widget_background_gray:theme==4?R.drawable.widget_background_black:theme==5?R.drawable.widget_background_orange:theme==6?R.drawable.widget_background_purple:theme==7?R.drawable.widget_background_pink_alt:R.drawable.widget_background;v.setInt(R.id.widget_root,"setBackgroundResource",background);
   String wallpaper=c.getSharedPreferences(MainActivity.PREF,0).getString("wallpaper_uri",null);
-  if(wallpaper!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=4;Bitmap bitmap=BitmapFactory.decodeStream(in,null,opts);if(bitmap!=null)v.setImageViewBitmap(R.id.widget_wallpaper,bitmap);}catch(Exception ignored){}}v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
+  if(wallpaper!=null){
+   try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){
+    BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+    BitmapFactory.decodeStream(in,null,bounds);
+    int sample=1;while(bounds.outWidth/sample>640||bounds.outHeight/sample>400)sample*=2;
+    BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.RGB_565;
+    try(InputStream image=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){
+     Bitmap bitmap=BitmapFactory.decodeStream(image,null,opts);
+     if(bitmap!=null){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);v.setImageViewBitmap(R.id.widget_wallpaper,bitmap);}
+    }
+   }catch(Exception ignored){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);}
+  }else{v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);}v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
   Intent open=new Intent(c,MainActivity.class);PendingIntent click=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);v.setOnClickPendingIntent(R.id.widget_root,click);m.updateAppWidget(id,v);
  }
  static void notifyLessonStart(Context c){

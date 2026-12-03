@@ -1,149 +1,52 @@
 package com.lesson.glass;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
+import android.Manifest;
+import android.app.*;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
-import java.util.Calendar;
-import java.util.Locale;
+import java.util.*;
 
 public class LessonWidgetProvider extends AppWidgetProvider {
-    public static final String ACTION = "com.lesson.glass.UPDATE";
-
-    @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        updateAll(context);
-        schedule(context);
-    }
-
-    @Override public void onEnabled(Context context) { schedule(context); }
-
-    @Override public void onDisabled(Context context) {
-        Intent intent = new Intent(context, LessonWidgetProvider.class).setAction(ACTION);
-        PendingIntent pending = PendingIntent.getBroadcast(context, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarms != null) alarms.cancel(pending);
-    }
-
-    @Override public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        if (intent != null && (ACTION.equals(intent.getAction()) || Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction()))) {
-            updateAll(context);
-            schedule(context);
-        }
-    }
-
-    public static void updateAll(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        ComponentName provider = new ComponentName(context, LessonWidgetProvider.class);
-        int[] ids = manager.getAppWidgetIds(provider);
-        for (int id : ids) render(context, manager, id);
-    }
-
-    private static void schedule(Context context) {
-        Intent intent = new Intent(context, LessonWidgetProvider.class).setAction(ACTION);
-        PendingIntent pending = PendingIntent.getBroadcast(context, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarms != null) alarms.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + 60000L, 60000L, pending);
-    }
-
-    private static int value(Context c, int day, String field, int fallback) {
-        return c.getSharedPreferences(MainActivity.PREF, Context.MODE_PRIVATE)
-            .getInt("day_" + day + "_" + field, fallback);
-    }
-
-    private static String subject(Context c, int day, int index) {
-        return c.getSharedPreferences(MainActivity.PREF, Context.MODE_PRIVATE)
-            .getString("day_" + day + "_subject_" + index, "Урок " + (index + 1));
-    }
-
-    private static String clock(int minutes) {
-        return String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60);
-    }
-
-    private static int[] palette(int theme) {
-        switch (theme) {
-            case 0: return new int[]{0xFF172B23,0xFF75E0A3,0xFFA9C9B7,0xFFF3FFF7};
-            case 1: return new int[]{0xFF321B20,0xFFFF8292,0xFFD6B0B6,0xFFFFF5F6};
-            case 3: return new int[]{0xFF292D33,0xFFB8C2D1,0xFFA6AFBC,0xFFF5F6F8};
-            case 4: return new int[]{0xFF151515,0xFFE0E0E0,0xFFAAAAAA,0xFFFFFFFF};
-            case 5: return new int[]{0xFF352316,0xFFFFB366,0xFFD9B99A,0xFFFFF7EF};
-            case 6: return new int[]{0xFF29203D,0xFFC2A0FF,0xFFC0B2D8,0xFFFAF5FF};
-            case 7: return new int[]{0xFF38202F,0xFFFF9BCB,0xFFD8B2C7,0xFFFFF5FA};
-            default: return new int[]{0xFF1B2839,0xFF6FB5FF,0xFF9EB2C9,0xFFF4F8FF};
-        }
-    }
-
-    private static int backgroundFor(int theme) {
-        switch (theme) {
-            case 0: return R.drawable.widget_background_green;
-            case 1: return R.drawable.widget_background_red;
-            case 3: return R.drawable.widget_background_gray;
-            case 4: return R.drawable.widget_background_black;
-            case 5: return R.drawable.widget_background_orange;
-            case 6: return R.drawable.widget_background_purple;
-            case 7: return R.drawable.widget_background_pink_alt;
-            default: return R.drawable.widget_background;
-        }
-    }
-
-    private static void render(Context context, AppWidgetManager manager, int id) {
-        Calendar calendar = Calendar.getInstance();
-        int dow = calendar.get(Calendar.DAY_OF_WEEK);
-        int day = dow == Calendar.SUNDAY ? -1 : dow - Calendar.MONDAY;
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.lesson_widget);
-        int theme = context.getSharedPreferences(MainActivity.PREF, Context.MODE_PRIVATE).getInt("theme", 2);
-        int[] colors = palette(theme);
-        views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme));
-        views.setTextColor(R.id.widget_day, colors[1]);
-        views.setTextColor(R.id.widget_subject, colors[3]);
-        views.setTextColor(R.id.widget_timer, colors[2]);
-        String dayLabel = day < 0 ? "ВОСКРЕСЕНЬЕ" : MainActivity.SHORT_DAYS[day];
-        views.setTextViewText(R.id.widget_day, dayLabel + "  •  РАСПИСАНИЕ");
-
-        String headline;
-        String detail;
-        if (day < 0) {
-            headline = "Сегодня выходной";
-            detail = "Можно отдохнуть ✦";
-        } else {
-            int count = value(context, day, "count", 6);
-            int now = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE);
-            int active = -1, next = -1;
-            for (int i = 0; i < count; i++) {
-                int start = value(context, day, "start_" + i, 510 + i * 55);
-                int end = value(context, day, "end_" + i, start + 45);
-                if (now >= start && now < end) active = i;
-                if (now < start && next < 0) next = i;
-            }
-            if (active >= 0) {
-                int end = value(context, day, "end_" + active, 555 + active * 55);
-                int start = value(context, day, "start_" + active, 510 + active * 55);
-                headline = subject(context, day, active);
-                detail = "До звонка " + (end - now) + " мин.  •  " + clock(start) + "–" + clock(end);
-            } else if (next >= 0) {
-                int start = value(context, day, "start_" + next, 510 + next * 55);
-                headline = "Далее: " + subject(context, day, next);
-                detail = "Начало через " + (start - now) + " мин.  •  " + clock(start);
-            } else {
-                headline = "Уроки закончились";
-                detail = "Хорошего отдыха!";
-            }
-        }
-
-        views.setTextViewText(R.id.widget_subject, headline);
-        views.setTextViewText(R.id.widget_timer, detail);
-        Intent open = new Intent(context, MainActivity.class);
-        PendingIntent click = PendingIntent.getActivity(context, 1, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_root, click);
-        manager.updateAppWidget(id, views);
-    }
+ public static final String ACTION="com.lesson.glass.UPDATE";
+ static String key(int d,String s){return "d"+d+"_"+s;}
+ static int value(Context c,int d,String field,int fallback){return c.getSharedPreferences(MainActivity.PREF,0).getInt(key(d,field),fallback);}
+ static String subject(Context c,int d,int i){return c.getSharedPreferences(MainActivity.PREF,0).getString(key(d,"name"+i),"Урок "+(i+1));}
+ static String clock(int m){return String.format(Locale.getDefault(),"%02d:%02d",m/60,m%60);}
+ static int defaultStart(int i){int[] a={510,565,630,695,750};return i<5?a[i]:750+(i-4)*55;}
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);schedule(c);}
+ @Override public void onEnabled(Context c){schedule(c);}
+ @Override public void onDisabled(Context c){Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a!=null)a.cancel(pi);}
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(i!=null&&(ACTION.equals(i.getAction())||Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()))){updateAll(c);schedule(c);notifyLessonStart(c);}}
+ static void schedule(Context c){Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a!=null)a.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+60000,60000,pi);}
+ public static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);int[] ids=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class));for(int id:ids)render(c,m,id);}
+ static void render(Context c,AppWidgetManager m,int id){
+  Calendar cal=Calendar.getInstance();int dow=cal.get(Calendar.DAY_OF_WEEK),d=dow==Calendar.SUNDAY?-1:dow-2,now=cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE);
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);String headline,detail,nextText;int remaining=0;
+  if(d<0){headline="Сегодня выходной";detail="Можно отдохнуть";nextText="До понедельника";}
+  else{int n=value(c,d,"count",5),active=-1,next=-1;for(int x=0;x<n;x++){int s=value(c,d,"start"+x,defaultStart(x)),e=value(c,d,"end"+x,s+45);if(now>=s&&now<e)active=x;if(now<s&&next<0)next=x;}
+   if(active>=0){int s=value(c,d,"start"+active,defaultStart(active)),e=value(c,d,"end"+active,s+45);headline=subject(c,d,active);detail=clock(s)+" – "+clock(e);remaining=e-now;}
+   else if(next>=0){int s=value(c,d,"start"+next,defaultStart(next));headline=subject(c,d,next);detail="Начало в "+clock(s);remaining=Math.max(0,s-now);}
+   else{headline="Уроки закончились";detail="Хорошего отдыха!";}
+   int ni=active>=0?active+1:next;if(ni>=0&&ni<n)nextText=subject(c,d,ni)+" · "+clock(value(c,d,"start"+ni,defaultStart(ni)))+" – "+clock(value(c,d,"end"+ni,defaultStart(ni)+45));else nextText="Следующих уроков нет";
+  }
+  v.setTextViewText(R.id.widget_day,d<0?"ВОСКРЕСЕНЬЕ · СЕЙЧАС":"СЕЙЧАС · "+MainActivity.SHORT[d]);v.setTextViewText(R.id.widget_subject,headline);v.setTextViewText(R.id.widget_timer,detail);v.setTextViewText(R.id.widget_remaining,remaining+" мин");v.setTextViewText(R.id.widget_next,nextText);
+  int t=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int color= t==0?0xFFEAF7F0:t==1?0xFFFFF0F2:t==2?0xFFF0F6FF:t==4?0xFFFFFFFF:t==5?0xFFFFF5E9:t==6?0xFFFAF5FF:t==7?0xFFFFF5FA:0xFFF5F6F8;
+  v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
+  Intent open=new Intent(c,MainActivity.class);PendingIntent click=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);v.setOnClickPendingIntent(R.id.widget_root,click);m.updateAppWidget(id,v);
+ }
+ static void notifyLessonStart(Context c){
+  if(!c.getSharedPreferences(MainActivity.PREF,0).getBoolean("notify",true))return;Calendar cal=Calendar.getInstance();int d=cal.get(Calendar.DAY_OF_WEEK)==Calendar.SUNDAY?-1:cal.get(Calendar.DAY_OF_WEEK)-2;if(d<0)return;
+  int now=cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE),n=value(c,d,"count",5);
+  for(int i=0;i<n;i++){if(value(c,d,"start"+i,defaultStart(i))!=now)continue;String stamp=cal.get(Calendar.YEAR)+"-"+cal.get(Calendar.DAY_OF_YEAR)+"-"+d+"-"+i;if(stamp.equals(c.getSharedPreferences(MainActivity.PREF,0).getString("last_notice","")))return;c.getSharedPreferences(MainActivity.PREF,0).edit().putString("last_notice",stamp).apply();
+   if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
+   String channel="lessons";NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,"Уроки",NotificationManager.IMPORTANCE_DEFAULT));
+   Intent open=new Intent(c,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(c,7,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+   Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c);b.setSmallIcon(R.drawable.ic_lesson_launcher).setContentTitle("Начинается урок").setContentText(subject(c,d,i)).setContentIntent(pi).setAutoCancel(true);if(c.getSharedPreferences(MainActivity.PREF,0).getBoolean("vibrate",true))b.setVibrate(new long[]{0,250,120,250});nm.notify(1000+i,b.build());return;
+  }
+ }
 }

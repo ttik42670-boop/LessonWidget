@@ -98,7 +98,40 @@ public class MainActivity extends Activity {
  void section(String s){gap(root,20);root.addView(text(s,16,muted,true));}
  void setting(String title,String desc,Runnable action){LinearLayout c=card(root,8);c.addView(text(title,15,fg,true));c.addView(text(desc,12,muted,false));c.setOnClickListener(v->action.run());}
  void toggle(String title,String desc,String key){LinearLayout c=card(root,8);LinearLayout r=row();LinearLayout l=col();l.addView(text(title,15,fg,true));l.addView(text(desc,11,muted,false));r.addView(l,new LinearLayout.LayoutParams(0,-2,1));Switch sw=new Switch(this);sw.setButtonTintList(ColorStateList.valueOf(accent));sw.setChecked(p().getBoolean(key,true));r.addView(sw);c.addView(r);sw.setOnCheckedChangeListener((b,on)->{p().edit().putBoolean(key,on).apply();if(key.equals("notify")&&on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},33);});}
- void showSchedule(){showHome();}
+ void showSchedule(){
+  setup("Редактировать расписание","Изменяй предметы и время уроков");
+  section("День недели");
+  LinearLayout days=row();
+  LinearLayout.LayoutParams dayParams=new LinearLayout.LayoutParams(-1,-2);
+  dayParams.topMargin=dp(12);root.addView(days,dayParams);
+  for(int i=0;i<6;i++){
+   final int selected=i;
+   TextView chip=button(SHORT[i],day==i);
+   chip.setTextSize(12);chip.setPadding(dp(8),dp(13),dp(8),dp(13));
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);
+   cp.rightMargin=dp(5);days.addView(chip,cp);
+   chip.setOnClickListener(v->{day=selected;showSchedule();});
+  }
+  section(DAYS[day]+" · "+count(day)+" уроков");
+  LinearLayout list=col();root.addView(list);
+  for(int i=0;i<count(day);i++)lessonEditor(list,i);
+  TextView add=button("＋  Добавить урок",false);
+  LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);
+  ap.topMargin=dp(8);root.addView(add,ap);
+  add.setOnClickListener(v->{
+   int total=count(day);
+   if(total>=15){toast("Максимум 15 уроков в день");return;}
+   int st=total==0?510:end(day,total-1)+10;
+   p().edit().putInt(k(day,"count"),total+1)
+    .putString(k(day,"name"+total),"Новый предмет")
+    .putInt(k(day,"start"+total),st).putInt(k(day,"end"+total),st+45).apply();
+   showSchedule();
+  });
+  TextView save=button("✓  Сохранить расписание",true);
+  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
+  sp.topMargin=dp(14);root.addView(save,sp);
+  save.setOnClickListener(v->{LessonWidgetProvider.updateAll(this);showHome();toast("Расписание сохранено");});
+ }
  void lessonEditor(LinearLayout list,int i){LinearLayout c=col();c.setPadding(dp(10),dp(11),dp(10),dp(11));c.setBackground(shape(0x55272C35,stroke,17));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);list.addView(c,cp);LinearLayout r=row();r.addView(text(String.valueOf(i+1),17,accent,true),new LinearLayout.LayoutParams(dp(28),-2));EditText nm=new EditText(this);nm.setSingleLine(true);nm.setText(name(day,i));nm.setTextColor(fg);nm.setTextSize(14);nm.setPadding(dp(7),dp(5),dp(7),dp(5));nm.setBackground(shape(0x55202025,stroke,12));r.addView(nm,new LinearLayout.LayoutParams(0,dp(44),1));TextView del=button("⌫",false);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(dp(45),dp(44));dp1.leftMargin=dp(6);r.addView(del,dp1);del.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Удалить урок?").setMessage(name(day,i)).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(a,b)->remove(i)).show());c.addView(r);LinearLayout times=row();TextView st=button("◷  "+tm(start(day,i)),false),en=button("◷  "+tm(end(day,i)),false);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.topMargin=dp(8);times.addView(st,tp);tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(6);tp.topMargin=dp(8);times.addView(en,tp);c.addView(times);st.setOnClickListener(v->pick(i,true));en.setOnClickListener(v->pick(i,false));nm.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){String value=s.toString().trim();if(!value.isEmpty())p().edit().putString(k(day,"name"+i),value).apply();}public void afterTextChanged(Editable e){}});}
  void pick(int i,boolean isStart){int val=isStart?start(day,i):end(day,i);new TimePickerDialog(this,(v,h,m)->{int t=h*60+m;if(isStart){p().edit().putInt(k(day,"start"+i),t).putInt(k(day,"end"+i),Math.max(t+5,end(day,i))).apply();}else{if(t<=start(day,i)){toast("Окончание должно быть позже начала");return;}p().edit().putInt(k(day,"end"+i),t).apply();}LessonWidgetProvider.updateAll(this);showSchedule();},val/60,val%60,true).show();}
  void remove(int i){int n=count(day);SharedPreferences.Editor e=p().edit();for(int j=i;j<n-1;j++)e.putString(k(day,"name"+j),name(day,j+1)).putInt(k(day,"start"+j),start(day,j+1)).putInt(k(day,"end"+j),end(day,j+1));e.remove(k(day,"name"+(n-1))).putInt(k(day,"count"),n-1).apply();LessonWidgetProvider.updateAll(this);showSchedule();}

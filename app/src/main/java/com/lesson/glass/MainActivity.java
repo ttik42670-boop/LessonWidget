@@ -61,63 +61,63 @@ public class MainActivity extends Activity {
  void gap(LinearLayout l,int h){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
  void showHome(){
  setup("",null);
- root.setPadding(dp(12),dp(7),dp(12),dp(82));
+ root.setPadding(dp(24),dp(14),dp(24),dp(164));
  LinearLayout brand=row();
- brand.addView(text("LESSONGLASS  /  РАСПИСАНИЕ",10,muted,true),new LinearLayout.LayoutParams(0,-2,1));
+ brand.addView(text("LESSONGLASS  /  РАСПИСАНИЕ",20,muted,true),new LinearLayout.LayoutParams(0,-2,1));
  root.addView(brand);
  gap(root,5);
  LinearLayout days=row();
  LinearLayout.LayoutParams dayParams=new LinearLayout.LayoutParams(-1,-2);
- dayParams.topMargin=dp(3);
+ dayParams.topMargin=dp(6);
  root.addView(days,dayParams);
  int dayTotal=p().getBoolean("saturday_enabled",true)?6:5;
  for(int i=0;i<dayTotal;i++){
   final int selected=i;
   TextView chip=button(SHORT[i],day==i);
-  chip.setTextSize(11);
-  chip.setPadding(dp(5),dp(5),dp(5),dp(5));
-  chip.setMinHeight(dp(34));
+  chip.setTextSize(22);
+  chip.setPadding(dp(10),dp(10),dp(10),dp(10));
+  chip.setMinHeight(dp(68));
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);
-  cp.rightMargin=dp(4);
+  cp.rightMargin=dp(8);
   days.addView(chip,cp);
   chip.setOnClickListener(v->{day=selected;showHome();});
  }
  gap(root,7);
  LinearLayout heading=row();
- heading.addView(text(DAYS[day],18,fg,true),new LinearLayout.LayoutParams(0,-2,1));
- heading.addView(text(count(day)+" уроков",11,muted,false));
+ heading.addView(text(DAYS[day],36,fg,true),new LinearLayout.LayoutParams(0,-2,1));
+ heading.addView(text(count(day)+" уроков",22,muted,false));
  root.addView(heading);
  int today=today(),n=now(),act=today<0?-1:active(today,n),nx=today<0?-1:next(today,n);
  String status=today<0?"Сегодня выходной":act>=0?"Сейчас: "+name(today,act):nx>=0?"Далее: "+name(today,nx)+" · "+tm(start(today,nx)):"Уроки закончились";
- TextView statusText=text(status,11,muted,false);
+ TextView statusText=text(status,22,muted,false);
  root.addView(statusText);
  for(int i=0;i<count(day);i++)lessonCard(root,i);
  TextView add=button("＋ Добавить урок",true);
- add.setTextSize(13);add.setPadding(dp(8),dp(5),dp(8),dp(5));add.setMinHeight(dp(38));
- LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(6);root.addView(add,ap);
+ add.setTextSize(26);add.setPadding(dp(16),dp(10),dp(16),dp(10));add.setMinHeight(dp(76));
+ LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(12);root.addView(add,ap);
  add.setOnClickListener(v->{int total=count(day);if(total>=15){toast("Максимум 15 уроков в день");return;}int st=total==0?510:end(day,total-1)+10;p().edit().putInt(k(day,"count"),total+1).putString(k(day,"name"+total),"Новый предмет").putInt(k(day,"start"+total),st).putInt(k(day,"end"+total),st+45).apply();LessonWidgetProvider.updateAll(this);showHome();});
  addBottomNav(0);
  }
  void lessonCard(LinearLayout parent,int i){
   LinearLayout c=card(parent,4);
-  c.setPadding(dp(10),dp(3),dp(10),dp(5));
+  c.setPadding(dp(20),dp(6),dp(20),dp(10));
   LinearLayout heading=row();
   TextView number=text(String.format(Locale.getDefault(),"%02d",i+1),11,muted,true);
-  heading.addView(number,new LinearLayout.LayoutParams(dp(25),dp(28)));
+  heading.addView(number,new LinearLayout.LayoutParams(dp(50),dp(56)));
   TextView subject=text(name(day,i),14,fg,true);
-  heading.addView(subject,new LinearLayout.LayoutParams(0,dp(28),1));
-  TextView edit=text("✎",17,accent,true);edit.setGravity(Gravity.CENTER);
-  heading.addView(edit,new LinearLayout.LayoutParams(dp(30),dp(28)));
-  TextView del=text("×",20,accent,true);del.setGravity(Gravity.CENTER);
-  heading.addView(del,new LinearLayout.LayoutParams(dp(28),dp(28)));
+  heading.addView(subject,new LinearLayout.LayoutParams(0,dp(56),1));
+  TextView edit=text("✎",34,accent,true);edit.setGravity(Gravity.CENTER);
+  heading.addView(edit,new LinearLayout.LayoutParams(dp(60),dp(56)));
+  TextView del=text("×",40,accent,true);del.setGravity(Gravity.CENTER);
+  heading.addView(del,new LinearLayout.LayoutParams(dp(56),dp(56)));
   c.addView(heading);
   edit.setOnClickListener(v->{EditText input=new EditText(this);input.setSingleLine(true);input.setText(name(day,i));input.setSelection(input.length());new AlertDialog.Builder(this).setTitle("Название урока").setView(input).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{String value=input.getText().toString().trim();if(!value.isEmpty())p().edit().putString(k(day,"name"+i),value).apply();LessonWidgetProvider.updateAll(this);showHome();}).show();});
   del.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Удалить урок?").setMessage(name(day,i)).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,w)->remove(i)).show());
   LinearLayout times=row();
   TextView st=button("Начало  "+tm(start(day,i)),false),en=button("Конец  "+tm(end(day,i)),false);
-  for(TextView t:new TextView[]{st,en}){t.setTextSize(11);t.setPadding(dp(4),dp(3),dp(4),dp(3));t.setMinHeight(dp(31));t.setSingleLine(true);t.setIncludeFontPadding(false);}
-  LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.topMargin=dp(2);times.addView(st,tp);
-  LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(5);ep.topMargin=dp(2);times.addView(en,ep);
+  for(TextView t:new TextView[]{st,en}){t.setTextSize(22);t.setPadding(dp(8),dp(6),dp(8),dp(6));t.setMinHeight(dp(62));t.setSingleLine(true);t.setIncludeFontPadding(false);}
+  LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.topMargin=dp(4);times.addView(st,tp);
+  LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(10);ep.topMargin=dp(4);times.addView(en,ep);
   c.addView(times);
   st.setOnClickListener(v->pick(i,true));en.setOnClickListener(v->pick(i,false));
  }

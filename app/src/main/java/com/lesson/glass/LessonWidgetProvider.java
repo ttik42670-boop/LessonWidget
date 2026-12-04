@@ -28,34 +28,25 @@ public class LessonWidgetProvider extends AppWidgetProvider {
  @Override public void onRestored(Context c,int[] oldIds,int[] newIds){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:newIds)render(c,m,id);schedule(c);}
  @Override public void onDisabled(Context c){ensureSchedule(c);}
  @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(i!=null&&(ACTION.equals(i.getAction())||Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()))){updateAll(c);schedule(c);notifyLessonStart(c);}}
- public static void ensureSchedule(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);boolean hasWidgets=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class)).length>0;boolean notifications=c.getSharedPreferences(MainActivity.PREF,0).getBoolean("notify",true);Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a==null)return;if(hasWidgets||notifications)a.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+60000,60000,pi);else a.cancel(pi);}static void schedule(Context c){ensureSchedule(c);}
+ public static void ensureSchedule(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);boolean hasWidgets=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class)).length>0;boolean notifications=c.getSharedPreferences(MainActivity.PREF,0).getBoolean("notify",true);Intent i=new Intent(c,LessonWidgetProvider.class).setAction(ACTION);PendingIntent pi=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager a=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(a==null)return;if(hasWidgets||notifications)a.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+60000,60000,pi);else a.cancel(pi);}
+ static void schedule(Context c){ensureSchedule(c);}
  public static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);int[] ids=m.getAppWidgetIds(new ComponentName(c,LessonWidgetProvider.class));for(int id:ids){try{render(c,m,id);}catch(RuntimeException ex){RemoteViews fallback=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);fallback.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);fallback.setTextViewText(R.id.widget_subject,"Открой приложение");fallback.setTextViewText(R.id.widget_timer,"Обнови расписание");try{m.updateAppWidget(id,fallback);}catch(RuntimeException ignored){}}}}
  static void render(Context c,AppWidgetManager m,int id){
   Calendar cal=Calendar.getInstance();int dow=cal.get(Calendar.DAY_OF_WEEK),d=dow==Calendar.SUNDAY?-1:dow-2,now=cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE);
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);String headline,detail,nextText;int remaining=0;
-  String remainingLabel="ДО УРОКА";if(d<0){headline="Сегодня выходной";detail="Можно отдохнуть";nextText="До понедельника";}
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lesson_widget);String headline,detail,nextText;int remaining=0;String remainingLabel="ДО УРОКА";
+  if(d<0){headline="Сегодня выходной";detail="Можно отдохнуть";nextText="До понедельника";}
   else{int n=value(c,d,"count",5),active=-1,next=-1;for(int x=0;x<n;x++){int s=value(c,d,"start"+x,defaultStart(x)),e=value(c,d,"end"+x,s+45);if(now>=s&&now<e)active=x;if(now<s&&next<0)next=x;}
    if(active>=0){int s=value(c,d,"start"+active,defaultStart(active)),e=value(c,d,"end"+active,s+45);headline=subject(c,d,active);detail=clock(s)+" – "+clock(e);remaining=e-now;remainingLabel="ДО КОНЦА";}
    else if(next>=0){int s=value(c,d,"start"+next,defaultStart(next));headline=subject(c,d,next);detail="Начало в "+clock(s);remaining=Math.max(0,s-now);}
    else{headline="Уроки закончились";detail="Хорошего отдыха!";}
    int ni=active>=0?active+1:next;if(ni>=0&&ni<n)nextText=subject(c,d,ni)+" · "+clock(value(c,d,"start"+ni,defaultStart(ni)))+" – "+clock(value(c,d,"end"+ni,defaultStart(ni)+45));else nextText="Следующих уроков нет";
   }
-  v.setTextViewText(R.id.widget_day,d<0?"ВОСКРЕСЕНЬЕ · СЕЙЧАС":"СЕЙЧАС · "+MainActivity.SHORT[d]);v.setTextViewText(R.id.widget_subject,headline);v.setTextViewText(R.id.widget_timer,detail);long timerBase=SystemClock.elapsedRealtime()+Math.max(0,remaining)*60000L;if(Build.VERSION.SDK_INT>=24){v.setChronometer(R.id.widget_remaining,timerBase,"%s",true);v.setChronometerCountDown(R.id.widget_remaining,true);}else{v.setTextViewText(R.id.widget_remaining,remaining+" мин");}v.setTextViewText(R.id.widget_remaining_label,remainingLabel);v.setTextViewText(R.id.widget_next,nextText);
-  int t=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int color= t==0?0xFFEAF7F0:t==1?0xFFFFF0F2:t==2?0xFFF0F6FF:t==4?0xFFFFFFFF:t==5?0xFFFFF5E9:t==6?0xFFFAF5FF:t==7?0xFFFFF5FA:0xFFF5F6F8;
+  v.setTextViewText(R.id.widget_day,d<0?"ВОСКРЕСЕНЬЕ · СЕЙЧАС":"СЕЙЧАС · "+MainActivity.SHORT[d]);v.setTextViewText(R.id.widget_subject,headline);v.setTextViewText(R.id.widget_timer,detail);v.setTextViewText(R.id.widget_remaining,remaining+" мин");v.setTextViewText(R.id.widget_remaining_label,remainingLabel);v.setTextViewText(R.id.widget_next,nextText);
   int theme=c.getSharedPreferences(MainActivity.PREF,0).getInt("theme",3);int background=theme==0?R.drawable.widget_background_green:theme==1?R.drawable.widget_background_red:theme==3?R.drawable.widget_background_gray:theme==4?R.drawable.widget_background_black:theme==5?R.drawable.widget_background_orange:theme==6?R.drawable.widget_background_purple:theme==7?R.drawable.widget_background_pink_alt:R.drawable.widget_background;v.setInt(R.id.widget_root,"setBackgroundResource",background);
   String wallpaper=c.getSharedPreferences(MainActivity.PREF,0).getString("wallpaper_uri",null);
-  if(wallpaper!=null){
-   try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){
-    BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
-    BitmapFactory.decodeStream(in,null,bounds);
-    int sample=1;while(bounds.outWidth/sample>640||bounds.outHeight/sample>400)sample*=2;
-    BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.RGB_565;
-    try(InputStream image=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){
-     Bitmap bitmap=BitmapFactory.decodeStream(image,null,opts);
-     if(bitmap!=null){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);v.setImageViewBitmap(R.id.widget_wallpaper,bitmap);}
-    }
-   }catch(Exception ignored){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);}
-  }else{v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);}v.setTextColor(R.id.widget_subject,color);v.setTextColor(R.id.widget_remaining,color);v.setTextColor(R.id.widget_next,color);
+  if(wallpaper!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;BitmapFactory.decodeStream(in,null,bounds);int sample=1;while(bounds.outWidth/sample>640||bounds.outHeight/sample>400)sample*=2;BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.RGB_565;try(InputStream image=c.getContentResolver().openInputStream(Uri.parse(wallpaper))){Bitmap bitmap=BitmapFactory.decodeStream(image,null,opts);if(bitmap!=null){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);v.setImageViewBitmap(R.id.widget_wallpaper,bitmap);}}}catch(Exception ignored){v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);}}
+  else v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);
+  int textColor=theme==0?0xFFEAF7F0:theme==1?0xFFFFF0F2:theme==2?0xFFF0F6FF:theme==4?0xFFFFFFFF:theme==5?0xFFFFF5E9:theme==6?0xFFFAF5FF:theme==7?0xFFFFF5FA:0xFFF5F6F8;v.setTextColor(R.id.widget_subject,textColor);v.setTextColor(R.id.widget_remaining,textColor);v.setTextColor(R.id.widget_next,textColor);
   Intent open=new Intent(c,MainActivity.class);PendingIntent click=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);v.setOnClickPendingIntent(R.id.widget_root,click);m.updateAppWidget(id,v);
  }
  static void notifyLessonStart(Context c){

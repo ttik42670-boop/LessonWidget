@@ -1,4 +1,4 @@
-name: Build and package LessonWidget APK (manual build)
+name: Build LessonWidget APK
 
 on:
   push:

@@ -12,7 +12,7 @@
                 <TextView android:id="@+id/widget_subject" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Математика" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
                 <TextView android:id="@+id/widget_timer" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30 – 09:15" android:textColor="#B8C2D1" android:textSize="12sp" android:maxLines="1"/>
             </LinearLayout>
-            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/widget_background_gray">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/widget_timer_box" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/widget_background_gray">
                 <TextView android:id="@+id/widget_remaining" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="32 мин" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/widget_remaining_label" android:text="ДО КОНЦА" android:textColor="#B8C2D1" android:textSize="9sp"/>
             </LinearLayout>
